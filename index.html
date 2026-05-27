@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>巡回記録</title>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── テーマ変数 ── */
+    :root{
+      --accent:#3b82f6;--accent2:#06b6d4;--success:#10b981;--warn:#f59e0b;--danger:#ef4444;
+      --radius:16px;--radius-sm:10px;--radius-xs:8px;
+      --shadow:0 2px 16px rgba(0,0,0,.12);
+      --shadow-md:0 4px 24px rgba(0,0,0,.18);
+    }
+    [data-theme="dark"]{
+      --bg:#0b0f1a;--bg2:#0d1220;
+      --surface:#141928;--surface2:#1c2538;--surface3:#222d42;
+      --border:#1e2d47;--border2:#253554;
+      --text:#e2eaf5;--text2:#8a9dc0;--text3:#3d5070;
+      --header-bg:linear-gradient(180deg,#0d1525 0%,#101a2e 100%);
+      --tab-bg:#0a0f1c;
+      --inp-bg:#0d1525;
+      --overlay:rgba(0,0,0,.8);
+      --sheet-bg:#141928;
+      --dot-off:#1e2d47;
+      --start-shadow:0 0 16px rgba(59,130,246,.45);
+      --accent-glow:0 0 20px rgba(59,130,246,.3);
+    }
+    [data-theme="light"]{
+      --bg:#f0f4f8;--bg2:#e8eef5;
+      --surface:#ffffff;--surface2:#f5f7fa;--surface3:#edf0f5;
+      --border:#dde3ec;--border2:#c8d0dc;
+      --text:#1a2035;--text2:#4a5880;--text3:#9aa8c0;
+      --header-bg:linear-gradient(180deg,#ffffff 0%,#f5f8ff 100%);
+      --tab-bg:#ffffff;
+      --inp-bg:#f5f7fa;
+      --overlay:rgba(0,0,0,.5);
+      --sheet-bg:#ffffff;
+      --dot-off:#dde3ec;
+      --start-shadow:0 4px 16px rgba(59,130,246,.35);
+      --accent-glow:0 4px 20px rgba(59,130,246,.2);
+    }
+
+    /* ── リセット ── */
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;overflow-x:hidden;transition:background .3s,color .3s;}
+    button{font-family:'Noto Sans JP',sans-serif;cursor:pointer;border:none;outline:none;}
+    input,textarea,select{font-family:'Noto Sans JP',sans-serif;outline:none;font-size:16px;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+    @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+
+    /* ── ヘッダー ── */
+    #header{
+      background:var(--header-bg);
+      border-bottom:1px solid var(--border);
+      padding:14px 18px 12px;
+      position:sticky;top:0;z-index:200;
+      display:flex;align-items:center;justify-content:space-between;
+      box-shadow:var(--shadow);
+      transition:background .3s,border-color .3s;
+    }
+    .logo{
+      width:38px;height:38px;border-radius:12px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      display:flex;align-items:center;justify-content:center;
+      font-size:19px;box-shadow:var(--start-shadow);flex-shrink:0;
+      transition:box-shadow .3s;
+    }
+    .app-title{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;color:var(--text);letter-spacing:.04em;transition:color .3s;}
+    .app-sub{font-size:9px;color:var(--text3);letter-spacing:.14em;text-transform:uppercase;transition:color .3s;}
+    #clock{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--accent2);letter-spacing:.08em;font-variant-numeric:tabular-nums;text-align:right;}
+    #clock-date{font-size:10px;color:var(--text3);text-align:right;}
+
+    /* テーマ切り替えボタン */
+    #theme-btn{
+      background:var(--surface2);border:1px solid var(--border);
+      border-radius:20px;padding:5px 10px;font-size:14px;
+      color:var(--text2);transition:all .2s;margin-left:10px;
+      display:flex;align-items:center;gap:4px;
+    }
+    #theme-btn:active{transform:scale(.93);}
+
+    /* ── タブ ── */
+    #tabs{
+      display:flex;background:var(--tab-bg);
+      border-bottom:1px solid var(--border);
+      position:sticky;top:66px;z-index:199;
+      transition:background .3s,border-color .3s;
+    }
+    .tab{flex:1;padding:12px 0;background:transparent;color:var(--text3);border:none;border-bottom:2px solid transparent;font-size:12px;letter-spacing:.05em;transition:all .25s;font-weight:500;}
+    .tab.active{color:var(--accent);border-bottom-color:var(--accent);background:rgba(59,130,246,.06);}
+
+    /* ── ページ ── */
+    .page{display:none;padding:16px 14px 110px;max-width:600px;margin:0 auto;}
+    .page.active{display:block;animation:fadeUp .28s ease;}
+
+    /* ── カード ── */
+    .card{
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:var(--radius);padding:15px 16px;margin-bottom:12px;
+      box-shadow:var(--shadow);transition:background .3s,border-color .3s,box-shadow .3s;
+    }
+    .card-label{font-size:10px;color:var(--text3);letter-spacing:.14em;text-transform:uppercase;font-family:'Rajdhani',sans-serif;font-weight:600;margin-bottom:7px;transition:color .3s;}
+
+    /* ── プログレス ── */
+    #progress-bar-bg{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden;margin-top:8px;transition:background .3s;}
+    #progress-bar{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .45s ease;width:0%;}
+    #progress-bar.done{background:linear-gradient(90deg,var(--success),var(--accent2));}
+
+    /* ── ボタン共通 ── */
+    .btn{display:inline-flex;align-items:center;gap:5px;padding:9px 15px;border-radius:var(--radius-sm);font-size:12px;font-weight:600;border:1px solid transparent;transition:all .18s;}
+    .btn:active{transform:scale(.95);}
+    .btn-ghost{background:var(--surface2);color:var(--text2);border-color:var(--border);}
+    .btn-ghost:active{background:var(--surface3);}
+    .btn-primary{background:linear-gradient(135deg,#2563eb,#0284c7);color:#fff;box-shadow:0 2px 10px rgba(37,99,235,.3);}
+    .btn-success{background:linear-gradient(135deg,#065f46,#047857);color:#6ee7b7;border-color:#064e3b;}
+    .btn-danger-ghost{background:var(--surface2);color:var(--danger);border-color:rgba(239,68,68,.25);}
+    .btn-clear{background:linear-gradient(135deg,#7c1d1d,#991b1b);color:#fca5a5;border-color:#7f1d1d;}
+
+    /* ── 開始ボタン ── */
+    .start-btn{
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#fff;border:none;border-radius:12px;padding:10px 18px;
+      font-size:13px;font-weight:700;
+      box-shadow:var(--start-shadow);
+      transition:all .18s;white-space:nowrap;
+      font-family:'Rajdhani',sans-serif;letter-spacing:.05em;
+    }
+    .start-btn:active{transform:scale(.95);box-shadow:none;}
+
+    /* ── プルダウン ── */
+    .pname-select{
+      width:100%;background:var(--inp-bg);border:1.5px solid var(--accent);
+      border-radius:var(--radius-sm);color:var(--text);font-size:16px;
+      padding:11px 36px 11px 12px;margin-top:5px;
+      appearance:none;-webkit-appearance:none;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%233b82f6' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 12px center;
+      transition:background .3s,border-color .3s,color .3s;
+    }
+    .pname-select option{background:var(--surface);color:var(--text);}
+
+    /* ── 場所行 ── */
+    .loc-wrap{margin-bottom:9px;animation:fadeUp .22s ease;}
+    .loc-row{
+      background:var(--surface);border:1.5px solid var(--border);
+      border-radius:var(--radius);padding:13px 14px;
+      display:flex;align-items:center;gap:9px;
+      transition:all .22s;box-shadow:var(--shadow);
+    }
+    .loc-row.recorded{
+      background:var(--surface);
+      border-color:var(--accent);
+      box-shadow:var(--accent-glow);
+    }
+    [data-theme="dark"] .loc-row.recorded{background:rgba(59,130,246,.06);}
+    .loc-row.drag-over{border-color:var(--accent2);transform:scale(1.01);}
+    .status-dot{width:10px;height:10px;border-radius:50%;background:var(--dot-off);flex-shrink:0;transition:all .35s;}
+    .status-dot.on{background:var(--accent2);box-shadow:0 0 8px var(--accent2);}
+    .loc-name{flex:1;font-size:14px;font-weight:500;color:var(--text2);transition:color .2s;}
+    .loc-name.done{color:var(--text);font-weight:600;}
+    .time-display{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.04em;}
+    [data-theme="dark"] .time-display{color:var(--accent2);}
+
+    /* ── 備考ボタン ── */
+    .note-toggle{
+      background:var(--surface2);border:1.5px solid var(--border);
+      color:var(--text3);font-size:13px;width:34px;height:34px;
+      display:flex;align-items:center;justify-content:center;
+      border-radius:var(--radius-xs);flex-shrink:0;transition:all .2s;margin-right:2px;
+      font-weight:700;
+    }
+    .note-toggle.has-note{border-color:var(--warn);color:var(--warn);background:rgba(245,158,11,.08);}
+    .note-toggle:active{transform:scale(.9);}
+
+    /* ── 備考エリア ── */
+    .note-area{overflow:hidden;max-height:0;transition:max-height .32s ease,opacity .32s ease;opacity:0;}
+    .note-area.open{max-height:200px;opacity:1;}
+    .note-inner{padding:10px 14px 14px;border-top:1px solid var(--border);}
+    .note-textarea{
+      width:100%;background:var(--inp-bg);border:1.5px solid var(--border);
+      border-radius:var(--radius-xs);color:var(--text);font-size:16px;
+      padding:10px 12px;resize:none;height:76px;line-height:1.5;
+      transition:border-color .2s,background .3s;
+    }
+    .note-textarea:focus{border-color:var(--accent);}
+    .note-textarea::placeholder{color:var(--text3);}
+
+    /* ── 時刻編集 ── */
+    input[type=time]{
+      background:var(--inp-bg);border:1.5px solid var(--accent);
+      border-radius:var(--radius-xs);color:var(--accent2);
+      font-size:16px;padding:6px 9px;width:108px;
+      font-family:'Rajdhani',sans-serif;transition:background .3s;
+    }
+    input[type=time]::-webkit-calendar-picker-indicator{filter:invert(.5);}
+
+    /* ── 完了確認 ── */
+    #complete-confirm{
+      background:rgba(6,78,59,.12);border:1.5px solid #047857;
+      border-radius:var(--radius);padding:15px 16px;margin-bottom:12px;
+      display:none;animation:popIn .22s ease;
+    }
+    [data-theme="light"] #complete-confirm{background:rgba(16,185,129,.08);}
+    #complete-confirm p{font-size:13px;color:#10b981;margin-bottom:10px;}
+
+    /* ── モーダル共通 ── */
+    .modal-overlay{
+      position:fixed;inset:0;background:var(--overlay);z-index:500;
+      display:none;align-items:flex-end;justify-content:center;
+      padding-bottom:env(safe-area-inset-bottom);
+      backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    }
+    .modal-overlay.open{display:flex;animation:fadeUp .25s ease;}
+    .bottom-sheet{
+      background:var(--sheet-bg);border:1px solid var(--border);
+      border-radius:22px 22px 0 0;padding:20px 18px 34px;
+      width:100%;max-width:600px;
+      box-shadow:0 -8px 40px rgba(0,0,0,.2);
+      transition:background .3s,border-color .3s;
+    }
+    .sheet-handle{width:40px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 18px;}
+    .sheet-title{font-family:'Rajdhani',sans-serif;font-size:13px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:13px;}
+
+    /* ── 共有モーダル ── */
+    #share-text{
+      background:var(--inp-bg);border:1px solid var(--border);
+      border-radius:var(--radius-xs);color:var(--text);font-size:13px;
+      padding:12px 13px;width:100%;height:196px;resize:none;line-height:1.8;margin-bottom:11px;
+      transition:background .3s,border-color .3s;
+    }
+    .share-btns{display:flex;gap:8px;flex-wrap:wrap;}
+    #copy-btn{
+      flex:1;min-width:120px;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#fff;border:none;border-radius:var(--radius-sm);padding:14px;
+      font-size:14px;font-weight:700;font-family:'Rajdhani',sans-serif;
+      letter-spacing:.06em;transition:all .2s;
+    }
+    #copy-btn:active{transform:scale(.96);}
+    #csv-btn{
+      background:linear-gradient(135deg,#065f46,#047857);color:#6ee7b7;
+      border:none;border-radius:var(--radius-sm);padding:14px 15px;
+      font-size:13px;font-weight:700;font-family:'Rajdhani',sans-serif;white-space:nowrap;
+    }
+    #csv-btn:active{transform:scale(.96);}
+    #close-share-btn{
+      background:var(--surface2);color:var(--text2);
+      border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 15px;font-size:13px;
+    }
+
+    /* ── CSVモーダル ── */
+    #csv-modal{z-index:600;}
+    #csv-text{
+      background:var(--inp-bg);border:1px solid var(--border);
+      border-radius:var(--radius-xs);color:#6db86d;font-size:11px;
+      padding:12px 13px;width:100%;height:155px;resize:none;line-height:1.7;
+      margin-bottom:9px;font-family:'Courier New',monospace;
+      transition:background .3s;
+    }
+    #csv-copy-btn{
+      width:100%;background:linear-gradient(135deg,#065f46,#047857);color:#6ee7b7;
+      border:none;border-radius:var(--radius-sm);padding:14px;
+      font-size:15px;font-weight:700;font-family:'Rajdhani',sans-serif;
+      letter-spacing:.06em;margin-bottom:9px;transition:all .2s;
+    }
+    #csv-copy-btn:active{transform:scale(.97);}
+    #csv-close-btn{
+      width:100%;background:var(--surface2);color:var(--text2);
+      border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:13px;
+    }
+    .csv-hint{
+      font-size:11px;color:var(--text3);line-height:1.75;margin-bottom:10px;
+      background:rgba(59,130,246,.06);border:1px solid var(--border);
+      border-radius:var(--radius-xs);padding:10px 12px;
+    }
+
+    /* ── クリア確認 ── */
+    #clear-confirm{
+      position:fixed;inset:0;background:var(--overlay);z-index:500;
+      display:none;align-items:center;justify-content:center;padding:20px;
+      backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    }
+    #clear-confirm.open{display:flex;animation:popIn .22s ease;}
+    .clear-sheet{
+      background:var(--sheet-bg);border:1.5px solid rgba(239,68,68,.4);
+      border-radius:var(--radius);padding:24px 20px;
+      width:100%;max-width:340px;text-align:center;
+      box-shadow:var(--shadow-md);
+    }
+    .clear-sheet h3{font-size:17px;color:var(--danger);margin-bottom:8px;}
+    .clear-sheet p{font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.65;}
+
+    /* ── 履歴 ── */
+    .hist-item{
+      background:var(--surface);border:1px solid var(--border);
+      border-radius:var(--radius);padding:15px 16px;margin-bottom:9px;
+      display:flex;align-items:center;justify-content:space-between;
+      cursor:pointer;transition:all .18s;box-shadow:var(--shadow);
+    }
+    .hist-item:active{border-color:var(--accent);transform:scale(.98);}
+    .hist-date{font-size:11px;color:var(--text3);margin-bottom:3px;font-family:'Rajdhani',sans-serif;letter-spacing:.08em;}
+    .hist-name{font-size:14px;color:var(--text);font-weight:500;}
+    .hist-count{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:700;}
+
+    /* ── 設定 ── */
+    .setting-input{
+      width:100%;background:var(--inp-bg);border:1.5px solid var(--border);
+      border-radius:var(--radius-xs);color:var(--text);font-size:16px;
+      padding:10px 12px;margin-top:7px;transition:border-color .2s,background .3s;
+    }
+    .setting-input:focus{border-color:var(--accent);}
+    .pname-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border);}
+    .pname-row:last-child{border-bottom:none;}
+
+    /* ── その他 ── */
+    #save-status{font-size:11px;color:var(--text3);transition:color .2s;}
+    #save-status.saved{color:var(--success);}
+    .empty{text-align:center;padding:44px 0;color:var(--text3);font-size:13px;}
+    #drag-hint{text-align:center;font-size:11px;color:var(--text3);margin-top:7px;display:none;}
+    #add-loc-bar{display:none;flex-direction:row;gap:8px;align-items:center;}
+    .drag-handle{color:var(--text3);font-size:20px;cursor:grab;user-select:none;padding:0 2px;}
+
+    /* ── 区切り線 ── */
+    .divider{height:1px;background:var(--border);margin:4px 0 12px;}
+  </style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<div id="header">
+  <div style="display:flex;align-items:center;gap:11px;">
+    <div class="logo">🛡</div>
+    <div>
+      <div class="app-sub">Security Patrol</div>
+      <div class="app-title">巡回記録</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <div style="text-align:right;">
+      <div id="clock">00:00:00</div>
+      <div id="clock-date"></div>
+    </div>
+    <button id="theme-btn" onclick="toggleTheme()">🌙</button>
+  </div>
+</div>
+
+<!-- タブ -->
+<div id="tabs">
+  <button class="tab active" data-tab="patrol" onclick="switchTab('patrol')">🗺 巡回</button>
+  <button class="tab" data-tab="history" onclick="switchTab('history')">📋 履歴</button>
+  <button class="tab" data-tab="settings" onclick="switchTab('settings')">⚙ 設定</button>
+</div>
+
+<!-- 巡回ページ -->
+<div id="page-patrol" class="page active">
+  <div class="card">
+    <div class="card-label">巡回名称</div>
+    <select id="pname-select" class="pname-select" onchange="patrolName=this.value;autoSave()">
+      <option value="">-- 選択してください --</option>
+    </select>
+    <div style="font-size:10px;color:var(--text3);margin-top:5px;">名称の追加・削除は「設定」タブで行えます</div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="card-label" style="margin:0;">進捗</span>
+      <span id="progress-text" style="font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;color:var(--accent2);">0 / 0</span>
+    </div>
+    <div id="progress-bar-bg"><div id="progress-bar"></div></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:13px;flex-wrap:wrap;align-items:center;">
+    <button class="btn btn-ghost" id="edit-mode-btn" onclick="toggleEdit()">✏️ 編集</button>
+    <button class="btn btn-ghost" onclick="manualSave()">💾 保存</button>
+    <span id="save-status"></span>
+    <button class="btn btn-success" onclick="showComplete()" style="margin-left:auto;">✔ 完了</button>
+  </div>
+  <div id="complete-confirm">
+    <p>巡回を完了して履歴に保存しますか？</p>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-success" onclick="completePatrol()">はい</button>
+      <button class="btn btn-ghost" onclick="hideComplete()">キャンセル</button>
+    </div>
+  </div>
+  <div id="loc-list"></div>
+  <div class="card" id="add-loc-bar" style="margin-top:4px;">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input id="new-loc-input" class="setting-input" style="flex:1;margin:0;" placeholder="場所名を入力" onkeydown="if(event.key==='Enter')addLoc()"/>
+      <button class="btn btn-primary" onclick="addLoc()">追加</button>
+    </div>
+  </div>
+  <p id="drag-hint">⠿ ドラッグで順番変更</p>
+  <div style="display:flex;gap:8px;margin-top:15px;">
+    <button class="btn btn-ghost" onclick="openShare()" style="flex:1;justify-content:center;font-size:13px;padding:12px;">📤 共有</button>
+    <button class="btn btn-clear" onclick="openClear()" style="flex:1;justify-content:center;font-size:13px;padding:12px;">🗑 全クリア</button>
+  </div>
+</div>
+
+<!-- 履歴ページ -->
+<div id="page-history" class="page">
+  <div id="history-header" style="font-family:'Rajdhani',sans-serif;font-size:11px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:13px;">PATROL HISTORY — 0件</div>
+  <div id="history-list"></div>
+  <div id="history-detail" style="display:none;"></div>
+</div>
+
+<!-- 設定ページ -->
+<div id="page-settings" class="page">
+  <div class="card">
+    <div class="card-label">担当者名</div>
+    <input id="staff-input" class="setting-input" placeholder="例: 山田 太郎" oninput="settings.staffName=this.value;saveSettings()"/>
+  </div>
+  <div class="card">
+    <div class="card-label">巡回名称の管理</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:10px;">巡回タブのプルダウンに表示する名称を設定します</div>
+    <div id="pname-list"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <input id="new-pname-input" class="setting-input" style="flex:1;margin:0;" placeholder="例: 第1回夜間巡回" onkeydown="if(event.key==='Enter')addPatrolName()"/>
+      <button class="btn btn-primary" onclick="addPatrolName()">追加</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">表示テーマ</div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button id="theme-dark-btn" class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="setTheme('dark')">🌙 ダーク</button>
+      <button id="theme-light-btn" class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="setTheme('light')">☀️ ライト</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">サーバー送信先 URL（任意）</div>
+    <div style="font-size:11px;color:var(--text3);margin:3px 0 4px;">設定すると共有画面からPOST送信できます</div>
+    <input id="url-input" class="setting-input" placeholder="https://your-server.com/api/patrol" oninput="settings.serverUrl=this.value;saveSettings()"/>
+  </div>
+  <div class="card">
+    <div class="card-label">データ管理</div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+      <button class="btn btn-ghost" onclick="exportHistory()">📥 履歴エクスポート</button>
+      <button class="btn btn-danger-ghost" onclick="clearAllHistory()">🗑 履歴全削除</button>
+    </div>
+  </div>
+  <div class="card" style="font-size:12px;color:var(--text3);line-height:1.85;">
+    <div class="card-label">保存について</div>
+    <div style="margin-top:6px;">
+      • 操作のたびに自動でlocalStorageに保存<br/>
+      • ブラウザを閉じてもデータは保持されます<br/>
+      • 「完了」で履歴に保存・記録はリセット<br/>
+      • 履歴は最大60件
+    </div>
+  </div>
+</div>
+
+<!-- 共有モーダル -->
+<div id="share-modal" class="modal-overlay" onclick="if(event.target===this)closeShare()">
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">📤 巡回レポート共有</div>
+    <textarea id="share-text" readonly></textarea>
+    <div class="share-btns">
+      <button id="copy-btn" onclick="copyReport()">📋 全てコピー</button>
+      <button id="csv-btn" onclick="openCsvModal()">📊 CSV</button>
+      <button id="close-share-btn" onclick="closeShare()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSVモーダル -->
+<div id="csv-modal" class="modal-overlay" onclick="if(event.target===this)closeCsvModal()">
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">📊 CSV データ</div>
+    <div class="csv-hint">
+      ① 「CSVをコピー」ボタンを押す<br/>
+      ② iPhoneの<strong style="color:var(--text);">メモアプリ</strong>を開いて貼り付け<br/>
+      ③ 右上の共有ボタン →「"ファイル"に保存」<br/>
+      ④ ファイル名を <strong style="color:var(--accent2);">patrol.csv</strong> に変更して保存<br/>
+      ⑤ ExcelやNumbersで開く
+    </div>
+    <textarea id="csv-text" readonly></textarea>
+    <button id="csv-copy-btn" onclick="copyCsv()">📋 CSVをコピー</button>
+    <button id="csv-close-btn" onclick="closeCsvModal()">閉じる</button>
+  </div>
+</div>
+
+<!-- 全クリア確認 -->
+<div id="clear-confirm" onclick="if(event.target===this)closeClear()">
+  <div class="clear-sheet">
+    <h3>⚠ 全クリア</h3>
+    <p>全ての記録時刻と備考を削除します。<br/>この操作は元に戻せません。</p>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-clear" style="flex:1;justify-content:center;" onclick="clearAll()">クリアする</button>
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="closeClear()">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const K={locs:'p_locs',sess:'p_sess',hist:'p_hist',sett:'p_sett',pnames:'p_pnames',theme:'p_theme'};
+const DEFAULT_LOCS=[{id:1,name:'1F / 外構'},{id:2,name:'2F'},{id:3,name:'3F'},{id:4,name:'4F'},{id:5,name:'5F'},{id:6,name:'6F'},{id:7,name:'PH'}];
+const DEFAULT_PNAMES=['第1回夜間巡回','第2回夜間巡回','早朝巡回','日中巡回'];
+
+let locs=[...DEFAULT_LOCS],records={},notes={},patrolName='',patrolNames=[...DEFAULT_PNAMES],history=[],settings={staffName:'',serverUrl:''};
+let editMode=false,draggingId=null;
+
+const ls={
+  get:k=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}},
+};
+const serRec=r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v instanceof Date?v.toISOString():v]));
+const desRec=r=>Object.fromEntries(Object.entries(r||{}).map(([k,v])=>[k,new Date(v)]));
+
+function autoSave(){
+  ls.set(K.locs,locs);
+  ls.set(K.sess,{name:patrolName,records:serRec(records),notes,date:todayKey()});
+  showSaved();
+}
+function manualSave(){autoSave();}
+function saveSettings(){ls.set(K.sett,settings);}
+function savePNames(){ls.set(K.pnames,patrolNames);}
+function showSaved(){
+  const el=document.getElementById('save-status');
+  el.textContent='✓ 保存済';el.className='saved';
+  clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent='';el.className='';},1800);
+}
+
+// ── テーマ ──────────────────────────────────────────────────────────────
+function setTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('theme-btn').textContent=t==='dark'?'🌙':'☀️';
+  document.getElementById('theme-dark-btn').style.borderColor=t==='dark'?'var(--accent)':'var(--border)';
+  document.getElementById('theme-dark-btn').style.color=t==='dark'?'var(--accent)':'var(--text2)';
+  document.getElementById('theme-light-btn').style.borderColor=t==='light'?'var(--accent)':'var(--border)';
+  document.getElementById('theme-light-btn').style.color=t==='light'?'var(--accent)':'var(--text2)';
+  ls.set(K.theme,t);
+}
+function toggleTheme(){
+  const cur=document.documentElement.getAttribute('data-theme');
+  setTheme(cur==='dark'?'light':'dark');
+}
+
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d?`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`:'──:──';
+const fmtShort=d=>d?`${pad(d.getHours())}:${pad(d.getMinutes())}`:'──:──';
+const todayKey=()=>new Date().toISOString().slice(0,10);
+const fmtDate=iso=>new Date(iso).toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'});
+
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=fmt(n);
+  document.getElementById('clock-date').textContent=n.toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'});
+}
+setInterval(tick,1000);tick();
+
+function switchTab(t){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+t).classList.add('active');
+  document.querySelector(`[data-tab="${t}"]`).classList.add('active');
+  if(t==='history')renderHistory();
+  if(t==='settings')renderPNameList();
+}
+
+function init(){
+  const sl=ls.get(K.locs),ss=ls.get(K.sess),sh=ls.get(K.hist),st=ls.get(K.sett),sp=ls.get(K.pnames),sth=ls.get(K.theme);
+  if(sl)locs=sl;
+  if(ss){patrolName=ss.name||'';records=desRec(ss.records);notes=ss.notes||{};}
+  if(sh)history=sh;
+  if(st){settings=st;document.getElementById('staff-input').value=st.staffName||'';document.getElementById('url-input').value=st.serverUrl||'';}
+  if(sp)patrolNames=sp;
+  setTheme(sth||'dark');
+  renderPNameSelect();renderLocs();updateProgress();
+}
+
+function renderPNameSelect(){
+  const sel=document.getElementById('pname-select'),cur=patrolName;
+  sel.innerHTML='<option value="">-- 選択してください --</option>';
+  patrolNames.forEach(n=>{
+    const opt=document.createElement('option');opt.value=n;opt.textContent=n;
+    if(n===cur)opt.selected=true;sel.appendChild(opt);
+  });
+}
+
+function renderPNameList(){
+  const list=document.getElementById('pname-list');if(!list)return;list.innerHTML='';
+  if(!patrolNames.length){list.innerHTML='<div style="font-size:12px;color:var(--text3);padding:6px 0;">登録された名称がありません</div>';return;}
+  patrolNames.forEach((name,idx)=>{
+    const row=document.createElement('div');row.className='pname-row';
+    row.innerHTML=`<span style="flex:1;font-size:13px;color:var(--text2);">${name}</span>
+      <button class="btn btn-danger-ghost" style="padding:4px 10px;font-size:11px;" onclick="deletePatrolName(${idx})">削除</button>`;
+    list.appendChild(row);
+  });
+}
+
+function addPatrolName(){
+  const inp=document.getElementById('new-pname-input'),name=inp.value.trim();
+  if(!name)return;
+  if(patrolNames.includes(name)){alert('同じ名称が既に存在します');return;}
+  patrolNames.push(name);inp.value='';savePNames();renderPNameSelect();renderPNameList();
+}
+function deletePatrolName(idx){
+  const name=patrolNames[idx];
+  if(!confirm(`「${name}」を削除しますか？`))return;
+  patrolNames.splice(idx,1);
+  if(patrolName===name){patrolName='';document.getElementById('pname-select').value='';}
+  savePNames();renderPNameSelect();renderPNameList();
+}
+
+function updateProgress(){
+  const total=locs.length,done=locs.filter(l=>records[l.id]).length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('progress-text').textContent=`${done} / ${total}`;
+  document.getElementById('progress-text').style.color=pct===100?'var(--success)':'var(--accent2)';
+  const bar=document.getElementById('progress-bar');
+  bar.style.width=pct+'%';bar.className='progress-bar'+(pct===100?' done':'');
+  bar.style.boxShadow=pct>0?'0 0 10px rgba(59,130,246,.5)':'none';
+}
+
+function renderLocs(){
+  const list=document.getElementById('loc-list');list.innerHTML='';
+  locs.forEach(loc=>{
+    const rec=records[loc.id],note=notes[loc.id]||'',hasNote=note.trim()!=='';
+    const wrap=document.createElement('div');wrap.className='loc-wrap';wrap.dataset.id=loc.id;
+    const row=document.createElement('div');row.className='loc-row'+(rec?' recorded':'');
+
+    if(editMode){
+      const dh=document.createElement('span');dh.className='drag-handle';dh.textContent='⠿';row.appendChild(dh);
+      wrap.draggable=true;
+      wrap.addEventListener('dragstart',()=>{draggingId=loc.id;setTimeout(()=>wrap.style.opacity='.35',0);});
+      wrap.addEventListener('dragend',()=>{wrap.style.opacity='1';draggingId=null;document.querySelectorAll('.loc-row').forEach(r=>r.classList.remove('drag-over'));});
+      wrap.addEventListener('dragover',e=>{e.preventDefault();row.classList.add('drag-over');});
+      wrap.addEventListener('dragleave',()=>row.classList.remove('drag-over'));
+      wrap.addEventListener('drop',()=>{
+        row.classList.remove('drag-over');if(draggingId===loc.id)return;
+        const fi=locs.findIndex(l=>l.id===draggingId),ti=locs.findIndex(l=>l.id===loc.id);
+        const nl=[...locs];const[it]=nl.splice(fi,1);nl.splice(ti,0,it);
+        locs=nl;renderLocs();autoSave();
+      });
+    }
+
+    const dot=document.createElement('div');dot.className='status-dot'+(rec?' on':'');row.appendChild(dot);
+
+    if(!editMode){
+      const nt=document.createElement('button');
+      nt.className='note-toggle'+(hasNote?' has-note':'');
+      nt.textContent=hasNote?'📝':'＋';nt.title='備考';
+      nt.onclick=()=>toggleNote(loc.id);row.appendChild(nt);
+    }
+
+    if(editMode){
+      const ni=document.createElement('input');ni.className='setting-input';ni.style.cssText='flex:1;margin:0;font-size:16px;';
+      ni.value=loc.name;ni.onchange=()=>{locs=locs.map(l=>l.id===loc.id?{...l,name:ni.value.trim()||l.name}:l);autoSave();};
+      row.appendChild(ni);
+    } else {
+      const nm=document.createElement('div');nm.className='loc-name'+(rec?' done':'');nm.textContent=loc.name;nm.style.flex='1';row.appendChild(nm);
+    }
+
+    if(rec&&!editMode){
+      const td=document.createElement('div');td.style.cssText='display:flex;align-items:center;gap:7px;flex-shrink:0;';
+      td.innerHTML=`<span class="time-display">${fmt(rec)}</span>
+        <button class="btn btn-ghost" style="padding:5px 9px;font-size:11px;" onclick="startEditTime(${loc.id})">修正</button>`;
+      row.appendChild(td);
+    }
+
+    if(!editMode){
+      if(!rec){
+        const sb=document.createElement('button');sb.className='start-btn';sb.textContent='▶ 開始';sb.onclick=()=>startRecord(loc.id);row.appendChild(sb);
+      } else {
+        const cb=document.createElement('button');
+        cb.style.cssText='background:transparent;color:var(--danger);border:1.5px solid rgba(239,68,68,.3);border-radius:10px;padding:8px 11px;font-size:13px;flex-shrink:0;transition:all .15s;';
+        cb.textContent='✕';cb.onclick=()=>clearRecord(loc.id);row.appendChild(cb);
+      }
+    }
+
+    if(editMode){
+      const db=document.createElement('button');db.className='btn btn-danger-ghost';db.style.padding='7px 11px';db.textContent='🗑';
+      db.onclick=()=>confirmDeleteLoc(loc.id,db);row.appendChild(db);
+    }
+
+    wrap.appendChild(row);
+
+    if(!editMode){
+      const na=document.createElement('div');na.className='note-area';na.id=`note-area-${loc.id}`;
+      na.innerHTML=`<div class="note-inner"><textarea class="note-textarea" id="note-ta-${loc.id}" placeholder="備考・異常・確認事項など..." oninput="saveNote(${loc.id},this.value)">${note}</textarea></div>`;
+      wrap.appendChild(na);
+    }
+    list.appendChild(wrap);
+  });
+}
+
+function toggleNote(id){
+  const area=document.getElementById(`note-area-${id}`);if(!area)return;
+  const open=area.classList.toggle('open');
+  if(open){
+    const ta=document.getElementById(`note-ta-${id}`);if(!ta)return;
+    if(window.visualViewport){
+      const onVpResize=()=>{
+        window.visualViewport.removeEventListener('resize',onVpResize);
+        const vp=window.visualViewport;
+        const rect=ta.getBoundingClientRect();
+        const kbTop=vp.pageTop+vp.height;
+        const taAbsBottom=rect.bottom+vp.pageTop;
+        const taAbsTop=rect.top+vp.pageTop;
+        if(taAbsBottom>kbTop-8){
+          const newScrollY=taAbsTop-(vp.height-ta.offsetHeight-16);
+          window.scrollTo({top:newScrollY,behavior:'smooth'});
+        }
+      };
+      window.visualViewport.addEventListener('resize',onVpResize);
+      setTimeout(()=>ta.focus(),300);
+    } else {
+      setTimeout(()=>{ta.focus();},300);
+    }
+  }
+}
+function saveNote(id,val){notes[id]=val;autoSave();}
+function startRecord(id){records[id]=new Date();renderLocs();updateProgress();autoSave();}
+function clearRecord(id){delete records[id];renderLocs();updateProgress();autoSave();}
+function startEditTime(id){
+  const d=records[id]||new Date(),val=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const wrap=document.querySelector(`[data-id="${id}"] .loc-row`);if(!wrap)return;
+  const td=wrap.querySelector('.time-display')?.parentElement;if(!td)return;
+  td.innerHTML=`<div style="display:flex;align-items:center;gap:6px;">
+    <input type="time" value="${val}" id="tei-${id}"/>
+    <button class="btn btn-primary" style="padding:6px 10px;" onclick="saveTime(${id})">✓</button>
+    <button class="btn btn-ghost" style="padding:6px 8px;" onclick="renderLocs()">✕</button>
+  </div>`;
+}
+function saveTime(id){
+  const inp=document.getElementById(`tei-${id}`);if(!inp)return;
+  const [h,m]=inp.value.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);
+  records[id]=d;renderLocs();updateProgress();autoSave();
+}
+
+function toggleEdit(){
+  editMode=!editMode;
+  const btn=document.getElementById('edit-mode-btn');
+  btn.textContent=editMode?'✅ 完了':'✏️ 編集';btn.className=editMode?'btn btn-primary':'btn btn-ghost';
+  document.getElementById('add-loc-bar').style.display=editMode?'flex':'none';
+  document.getElementById('drag-hint').style.display=editMode?'block':'none';
+  renderLocs();
+}
+function addLoc(){
+  const inp=document.getElementById('new-loc-input'),name=inp.value.trim();if(!name)return;
+  locs=[...locs,{id:Date.now(),name}];inp.value='';renderLocs();autoSave();
+}
+function confirmDeleteLoc(id,btn){
+  btn.parentElement.innerHTML=`<span style="font-size:11px;color:var(--danger);">削除?</span>
+    <button class="btn btn-danger-ghost" style="padding:4px 8px;font-size:11px;" onclick="deleteLoc(${id})">はい</button>
+    <button class="btn btn-ghost" style="padding:4px 8px;font-size:11px;" onclick="renderLocs()">いいえ</button>`;
+}
+function deleteLoc(id){
+  locs=locs.filter(l=>l.id!==id);delete records[id];delete notes[id];renderLocs();updateProgress();autoSave();
+}
+
+function showComplete(){document.getElementById('complete-confirm').style.display='block';}
+function hideComplete(){document.getElementById('complete-confirm').style.display='none';}
+function completePatrol(){
+  const sel=document.getElementById('pname-select');
+  const name=sel.value||`巡回 ${new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})}`;
+  const entry={id:Date.now(),date:todayKey(),name,staffName:settings.staffName,locations:[...locs],records:serRec(records),notes:{...notes}};
+  history=[entry,...history].slice(0,60);ls.set(K.hist,history);
+  records={};notes={};patrolName='';sel.value='';renderLocs();updateProgress();hideComplete();showSaved();
+}
+
+function buildReport(){
+  const now=new Date(),dateStr=now.toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'});
+  const sel=document.getElementById('pname-select');
+  let txt=`【巡回記録】${dateStr}\n`;
+  if(sel.value)txt+=`${sel.value}\n`;
+  if(settings.staffName)txt+=`担当: ${settings.staffName}\n`;
+  txt+=`─────────────────\n`;
+  locs.forEach(loc=>{
+    const rec=records[loc.id],note=(notes[loc.id]||'').trim();
+    txt+=`${loc.name}　${rec?fmtShort(rec):'未記録'}\n`;
+    if(note)txt+=`  ✎ ${note}\n`;
+  });
+  txt+=`─────────────────\n完了: ${locs.filter(l=>records[l.id]).length}/${locs.length}`;
+  return txt;
+}
+function openShare(){
+  document.getElementById('share-text').value=buildReport();
+  const b=document.getElementById('copy-btn');b.textContent='📋 全てコピー';b.style.background='';b.style.color='';
+  document.getElementById('share-modal').classList.add('open');
+}
+function closeShare(){document.getElementById('share-modal').classList.remove('open');}
+function copyReport(){
+  const text=document.getElementById('share-text').value;
+  const fb=()=>{const ta=document.getElementById('share-text');ta.select();ta.setSelectionRange(0,99999);try{document.execCommand('copy');}catch{}showCopied();};
+  if(navigator.clipboard){navigator.clipboard.writeText(text).then(showCopied).catch(fb);}else fb();
+}
+function showCopied(){
+  const b=document.getElementById('copy-btn');b.textContent='✅ コピーしました！';b.style.background='linear-gradient(135deg,#065f46,#047857)';b.style.color='#6ee7b7';
+  setTimeout(()=>{b.textContent='📋 全てコピー';b.style.background='';b.style.color='';},2000);
+}
+
+function buildCsv(){
+  const now=new Date(),dateStr=now.toLocaleDateString('ja-JP',{year:'numeric',month:'2-digit',day:'2-digit'});
+  const sel=document.getElementById('pname-select');
+  let csv='\uFEFF日付,巡回名,担当者,場所,記録時刻,備考\n';
+  locs.forEach(loc=>{
+    const rec=records[loc.id],note=(notes[loc.id]||'').replace(/"/g,'""').replace(/\n/g,' ');
+    const name=(sel.value||'').replace(/"/g,'""'),staff=(settings.staffName||'').replace(/"/g,'""'),locName=loc.name.replace(/"/g,'""');
+    csv+=`"${dateStr}","${name}","${staff}","${locName}","${rec?fmtShort(rec):'未記録'}","${note}"\n`;
+  });
+  return csv;
+}
+function openCsvModal(){
+  document.getElementById('csv-text').value=buildCsv();
+  const b=document.getElementById('csv-copy-btn');b.textContent='📋 CSVをコピー';b.style.background='';
+  document.getElementById('csv-modal').classList.add('open');
+}
+function closeCsvModal(){document.getElementById('csv-modal').classList.remove('open');}
+function copyCsv(){
+  const text=document.getElementById('csv-text').value;
+  const fb=()=>{const ta=document.getElementById('csv-text');ta.select();ta.setSelectionRange(0,99999);try{document.execCommand('copy');}catch{}showCsvCopied();};
+  if(navigator.clipboard){navigator.clipboard.writeText(text).then(showCsvCopied).catch(fb);}else fb();
+}
+function showCsvCopied(){
+  const b=document.getElementById('csv-copy-btn');
+  b.textContent='✅ コピー完了！メモアプリに貼り付けてください';b.style.background='linear-gradient(135deg,#1d4ed8,#0284c7)';
+  setTimeout(()=>{b.textContent='📋 CSVをコピー';b.style.background='';},3500);
+}
+
+function openClear(){document.getElementById('clear-confirm').classList.add('open');}
+function closeClear(){document.getElementById('clear-confirm').classList.remove('open');}
+function clearAll(){records={};notes={};renderLocs();updateProgress();autoSave();closeClear();}
+
+function renderHistory(){
+  const hdr=document.getElementById('history-header'),list=document.getElementById('history-list'),detail=document.getElementById('history-detail');
+  hdr.textContent=`PATROL HISTORY — ${history.length}件`;
+  detail.style.display='none';list.style.display='block';list.innerHTML='';
+  if(!history.length){list.innerHTML='<div class="empty">まだ記録がありません</div>';return;}
+  history.forEach(e=>{
+    const total=e.locations.length,done=Object.keys(e.records).length;
+    const item=document.createElement('div');item.className='hist-item';
+    item.innerHTML=`<div><div class="hist-date">${fmtDate(e.date)}</div><div class="hist-name">${e.name}</div>${e.staffName?`<div style="font-size:11px;color:var(--text3);margin-top:2px;">担当: ${e.staffName}</div>`:''}</div>
+      <div style="text-align:right;"><div class="hist-count" style="color:${done===total?'var(--success)':'var(--accent2)'};">${done}/${total}</div><div style="font-size:10px;color:var(--text3);">完了</div></div>`;
+    item.onclick=()=>showHistDetail(e);list.appendChild(item);
+  });
+}
+function showHistDetail(e){
+  const list=document.getElementById('history-list'),detail=document.getElementById('history-detail');
+  list.style.display='none';detail.style.display='block';
+  detail.innerHTML=`<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+    <button class="btn btn-ghost" onclick="renderHistory()">← 一覧</button>
+    <span style="font-size:12px;color:var(--text3);">${fmtDate(e.date)} — ${e.name}</span>
+  </div>
+  ${e.staffName?`<div class="card" style="font-size:12px;color:var(--text2);margin-bottom:8px;">担当: ${e.staffName}</div>`:''}
+  ${e.locations.map(loc=>{
+    const rec=e.records[loc.id],note=(e.notes||{})[loc.id]||'',recD=rec?new Date(rec):null;
+    return `<div class="card" style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:${recD?'var(--accent2)':'var(--dot-off)'};box-shadow:${recD?'0 0 6px var(--accent2)':'none'};flex-shrink:0;transition:background .3s;"></div>
+          <span style="font-size:14px;color:${recD?'var(--text)':'var(--text3)'};">${loc.name}</span>
+        </div>
+        <span style="font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;color:${recD?'var(--accent2)':'var(--text3)'};font-variant-numeric:tabular-nums;">${recD?fmtShort(recD):'未記録'}</span>
+      </div>
+      ${note?`<div style="margin-top:9px;font-size:12px;color:var(--warn);padding:7px 9px;background:rgba(245,158,11,.07);border-radius:7px;border:1px solid rgba(245,158,11,.15);">✎ ${note}</div>`:''}
+    </div>`;
+  }).join('')}`;
+}
+
+function exportHistory(){
+  const b=new Blob([JSON.stringify(history,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`patrol_${todayKey()}.json`;a.click();
+}
+function clearAllHistory(){
+  if(!confirm('全履歴を削除しますか？'))return;
+  history=[];ls.set(K.hist,[]);renderHistory();
+}
+
+init();
+
+// iOS ズームリセット（font-size:16px対応済みだが念のため）
+(()=>{
+  const mv=document.querySelector('meta[name=viewport]');
+  const resetZoom=()=>{if(mv)mv.content='width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=no';};
+  document.addEventListener('focusout',()=>setTimeout(resetZoom,150));
+  if(window.visualViewport){
+    let prevH=window.visualViewport.height;
+    window.visualViewport.addEventListener('resize',()=>{const h=window.visualViewport.height;if(h>prevH+50)setTimeout(resetZoom,100);prevH=h;});
+  }
+})();
+</script>
+</body>
+</html>
